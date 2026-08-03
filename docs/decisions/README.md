@@ -52,3 +52,9 @@ Status rules used in this repository:
 
 - The current ADR file lives in the `docs/` root rather than under `docs/decisions/`.
 - This index links existing records without changing their current status.
+
+## Decision Notes
+
+- [Slice 02 Portable Contract Sufficiency Assessment](./SLICE-002-portable-contract-sufficiency-assessment.md)
+  Status: Proposed owner assessment (no package or protocol change approved)
+  Scope: records why the existing portable structures are sufficient and the evidence required before reopening a shared-contract decision.
