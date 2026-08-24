@@ -18,6 +18,14 @@ Project Adrasteia may define a common **Content Surface Preflight** contract sep
 
 The shared package will define stable types and validation rules only. It will not implement scanning, policy, routing, or UI logic.
 
+## Candidate implementation status
+
+The unreleased source branch `codex/fates-content-preflight-contract` now contains the
+schemas and fail-closed receipt parser described by this proposal. The implementation is
+additive and remains outside the pinned `0.4.0` package artifact until the decision owners
+accept and publish an immutable contract release. Downstream runtimes must not use a mutable
+branch dependency as a substitute for that release.
+
 ## Required Types
 
 ```ts

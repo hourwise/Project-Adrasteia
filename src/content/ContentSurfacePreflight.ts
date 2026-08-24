@@ -1,0 +1,217 @@
+import { z } from "zod";
+import { ISO8601TimestampSchema } from "../utils/Timestamp";
+import { SemanticVersionSchema } from "../protocol/ProtocolVersion";
+
+/** The first shared Content Surface Preflight contract version. */
+export const CONTENT_PREFLIGHT_CONTRACT_VERSION = "1.0.0" as const;
+
+const Sha256HashSchema = z.string().regex(/^sha256:[a-fA-F0-9]{64}$/, "Expected a sha256:<64 hex characters> hash");
+const NonEmptyStringSchema = z.string().trim().min(1);
+const SurfaceFactSchema = z.union([z.boolean(), z.number().finite(), z.string()]);
+
+/** The maximum content surface an authority may expose to a caller. */
+export const ContentExposureLevelSchema = z.enum([
+  "NONE",
+  "DERIVED_ONLY",
+  "SANITIZED_METADATA",
+  "SELECTED_CONTENT",
+  "FULL_CONTENT",
+]);
+export type ContentExposureLevel = z.infer<typeof ContentExposureLevelSchema>;
+
+/** The bounded result of observing a source. Unknown or failed results are not clean passes. */
+export const ContentPreflightOutcomeSchema = z.enum([
+  "PASS",
+  "PASS_WITH_FLAGS",
+  "DERIVED_ONLY",
+  "QUARANTINED",
+  "UNSUPPORTED",
+  "RESOURCE_LIMIT_EXCEEDED",
+  "INSPECTION_FAILED",
+]);
+export type ContentPreflightOutcome = z.infer<typeof ContentPreflightOutcomeSchema>;
+
+/** Stable cross-runtime reason codes; scanner-specific details remain out of the contract. */
+export const ContentRiskFlagSchema = z.enum([
+  "INSTRUCTION_LIKE_CONTENT",
+  "SECRET_LIKE_CONTENT",
+  "TYPE_MISMATCH",
+  "EMBEDDED_SCRIPT",
+  "EMBEDDED_EXECUTABLE",
+  "MACRO_PRESENT",
+  "EXTERNAL_REFERENCE",
+  "ENCRYPTED_CONTENT",
+  "PASSWORD_PROTECTED",
+  "ARCHIVE_NESTING",
+  "DECOMPRESSION_RISK",
+  "PATH_TRAVERSAL",
+  "SYMLINK_ESCAPE",
+  "ZERO_WIDTH_OR_HIDDEN_TEXT",
+  "EXCESSIVE_SIZE",
+  "EXCESSIVE_EXTRACTED_TEXT",
+  "PARSER_ERROR",
+  "UNKNOWN_FORMAT",
+]);
+export type ContentRiskFlag = z.infer<typeof ContentRiskFlagSchema>;
+
+/** Stable identity of the bytes and source location being inspected. */
+export const ContentSourceIdentitySchema = z.object({
+  canonicalPath: NonEmptyStringSchema.optional(),
+  sourceUri: NonEmptyStringSchema.optional(),
+  contentHash: Sha256HashSchema,
+  sizeBytes: z.number().int().nonnegative(),
+}).superRefine((source, context) => {
+  if (!source.canonicalPath && !source.sourceUri) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["canonicalPath"],
+      message: "A canonicalPath or sourceUri is required",
+    });
+  }
+});
+export type ContentSourceIdentity = z.infer<typeof ContentSourceIdentitySchema>;
+
+/** Version and policy provenance for a scanner result. */
+export const ContentPreflightVersionSchema = z.object({
+  contractVersion: SemanticVersionSchema,
+  implementationVersion: SemanticVersionSchema.optional(),
+  ruleSetVersion: NonEmptyStringSchema,
+  policyProfileId: NonEmptyStringSchema.optional(),
+});
+export type ContentPreflightVersion = z.infer<typeof ContentPreflightVersionSchema>;
+
+/** Facts observed by a scanner. Values are intentionally bounded and portable. */
+export const ContentSurfaceObservationSchema = z.object({
+  observationId: NonEmptyStringSchema,
+  source: ContentSourceIdentitySchema,
+  scannerRuntimeId: NonEmptyStringSchema,
+  scannerVersion: NonEmptyStringSchema,
+  scannerPolicyId: NonEmptyStringSchema.optional(),
+  contractVersion: SemanticVersionSchema,
+  implementationVersion: SemanticVersionSchema.optional(),
+  ruleSetVersion: NonEmptyStringSchema,
+  policyProfileId: NonEmptyStringSchema.optional(),
+  detectedType: NonEmptyStringSchema,
+  observedAt: ISO8601TimestampSchema,
+  structuralFacts: z.record(SurfaceFactSchema),
+  riskFlags: z.array(ContentRiskFlagSchema),
+  outcome: ContentPreflightOutcomeSchema,
+});
+export type ContentSurfaceObservation = z.infer<typeof ContentSurfaceObservationSchema>;
+
+/** Authority decision over the observation, kept separate from scanner facts. */
+export const ContentAccessDecisionSchema = z.object({
+  decisionId: NonEmptyStringSchema,
+  observationId: NonEmptyStringSchema,
+  exposureLevel: ContentExposureLevelSchema,
+  permittedFields: z.array(NonEmptyStringSchema).optional(),
+  omittedFields: z.array(NonEmptyStringSchema).optional(),
+  reasonCodes: z.array(NonEmptyStringSchema).min(1),
+  requiresApproval: z.boolean(),
+  approvalId: NonEmptyStringSchema.optional(),
+  policyVersion: NonEmptyStringSchema,
+  decidedAt: ISO8601TimestampSchema,
+}).superRefine((decision, context) => {
+  if (decision.requiresApproval && !decision.approvalId) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["approvalId"],
+      message: "An approvalId is required when requiresApproval is true",
+    });
+  }
+});
+export type ContentAccessDecision = z.infer<typeof ContentAccessDecisionSchema>;
+
+/**
+ * A receipt binds the scanner observation, authority decision, source bytes,
+ * and the exact surface emitted to a downstream runtime.
+ */
+export const ContentPreflightReceiptSchema = z.object({
+  receiptId: NonEmptyStringSchema,
+  observation: ContentSurfaceObservationSchema,
+  decision: ContentAccessDecisionSchema,
+  emittedContentHash: Sha256HashSchema.optional(),
+  emittedSurfaceHash: Sha256HashSchema.optional(),
+  truncated: z.boolean(),
+  previousReceiptHash: Sha256HashSchema.optional(),
+  signature: NonEmptyStringSchema.optional(),
+}).superRefine((receipt, context) => {
+  const { observation, decision } = receipt;
+  if (decision.observationId !== observation.observationId) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["decision", "observationId"],
+      message: "Decision must reference the embedded observation",
+    });
+  }
+
+  if (decision.exposureLevel === "NONE") {
+    if (receipt.emittedContentHash || receipt.emittedSurfaceHash || receipt.truncated) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["decision", "exposureLevel"],
+        message: "NONE exposure cannot emit content, a surface hash, or a truncated surface",
+      });
+    }
+  } else if (!receipt.emittedSurfaceHash) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["emittedSurfaceHash"],
+      message: "Every non-NONE exposure must bind an emitted surface hash",
+    });
+  }
+
+  if (receipt.truncated && !receipt.emittedSurfaceHash) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["emittedSurfaceHash"],
+      message: "A truncated surface must bind an emitted surface hash",
+    });
+  }
+
+  if (observation.outcome === "DERIVED_ONLY" && !["NONE", "DERIVED_ONLY"].includes(decision.exposureLevel)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["decision", "exposureLevel"],
+      message: "DERIVED_ONLY observations cannot expose content surfaces",
+    });
+  }
+
+  if (["QUARANTINED", "UNSUPPORTED", "RESOURCE_LIMIT_EXCEEDED", "INSPECTION_FAILED"].includes(observation.outcome)
+      && decision.exposureLevel !== "NONE") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["decision", "exposureLevel"],
+      message: "Failed or quarantined observations fail closed to NONE exposure",
+    });
+  }
+
+  if (observation.outcome === "PASS" && observation.riskFlags.length > 0) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["observation", "outcome"],
+      message: "An observation with risk flags must not report a clean PASS",
+    });
+  }
+});
+export type ContentPreflightReceipt = z.infer<typeof ContentPreflightReceiptSchema>;
+
+/** References used when a host records the preflight in its audit stream. */
+export const ContentPreflightAuditLinkSchema = z.object({
+  observationId: NonEmptyStringSchema,
+  decisionId: NonEmptyStringSchema,
+  receiptId: NonEmptyStringSchema,
+  sourceContentHash: Sha256HashSchema,
+  emittedSurfaceHash: Sha256HashSchema.optional(),
+  scannerRuntimeId: NonEmptyStringSchema,
+  scannerVersion: NonEmptyStringSchema,
+  ruleSetVersion: NonEmptyStringSchema,
+  policyProfileId: NonEmptyStringSchema.optional(),
+  occurredAt: ISO8601TimestampSchema,
+});
+export type ContentPreflightAuditLink = z.infer<typeof ContentPreflightAuditLinkSchema>;
+
+/** Fail-closed parser used by consumers instead of accepting structural lookalikes. */
+export function parseContentPreflightReceipt(value: unknown): ContentPreflightReceipt {
+  return ContentPreflightReceiptSchema.parse(value);
+}

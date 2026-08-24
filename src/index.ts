@@ -43,6 +43,7 @@ export * from "./protocol/CompatibilityManifest";
 export * from "./protocol/AdoptionBaselineManifest";
 export * from "./scope/ResourceScope";
 export * from "./delegation/Delegation";
+export * from "./content/ContentSurfacePreflight";
 
 // Constants
 export * from "./constants";

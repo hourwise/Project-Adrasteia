@@ -6,6 +6,9 @@ it is not fabricated here.
 
 ## Unreleased
 
+- Added the proposed Content Surface Preflight contract implementation with strict source-hash,
+  observation/decision cross-reference, exposure, truncation, failure, and audit-link validation.
+  This is an unreleased candidate and does not change the pinned `0.4.0` package artifact.
 - Adopted Project Adrasteia as the project identity, `Project-Adrasteia` as the repository
   identity, and `Fates Runtime Protocol` as the serialized protocol identity. The Stage-A package
   remains `project-runtime-contracts`; the intended scoped name remains `@fates/runtime-contracts`
