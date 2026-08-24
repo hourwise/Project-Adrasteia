@@ -6,6 +6,16 @@ it is not fabricated here.
 
 ## Unreleased
 
+## 0.5.0 — 2026-08-24
+
+- Accepted and released the additive Content Surface Preflight contract for protocol `1.4.0`.
+  The release includes source identity, scanner observations, destination-bound access decisions,
+  fail-closed receipts, emitted-surface hashes, and audit links. Runtime authority remains with
+  Ananke, memory admission remains with Mnemosyne, and the shared package performs structural
+  validation only.
+- Downstream consumers must pin the immutable `adrasteia-preflight-v0.5.0-protocol-1.4.0`
+  artifact rather than a mutable branch or source-tree dependency.
+
 - Added the proposed Content Surface Preflight contract implementation with strict source-hash,
   observation/decision cross-reference, exposure, truncation, failure, and audit-link validation.
   This is an unreleased candidate and does not change the pinned `0.4.0` package artifact.

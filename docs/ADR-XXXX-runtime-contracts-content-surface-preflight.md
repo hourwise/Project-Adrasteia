@@ -1,7 +1,7 @@
 # ADR-XXXX: Project Adrasteia Content Surface Preflight Contracts
 
-- **Status:** Proposed
-- **Date:** 2026-07-12
+- **Status:** Accepted
+- **Date:** 2026-08-24
 - **Decision owners:** Project Adrasteia maintainers
 - **Applies to:** Project Adrasteia, Project Horae, Project Ananke, Project Mnemosyne, Moirae Code
 - **Related concepts:** typed outcomes, runtime identity, audit events, capability discovery, provenance
@@ -20,11 +20,11 @@ The shared package will define stable types and validation rules only. It will n
 
 ## Candidate implementation status
 
-The unreleased source branch `codex/fates-content-preflight-contract` now contains the
-schemas and fail-closed receipt parser described by this proposal. The implementation is
-additive and remains outside the pinned `0.4.0` package artifact until the decision owners
-accept and publish an immutable contract release. Downstream runtimes must not use a mutable
-branch dependency as a substitute for that release.
+The implementation is accepted as an additive protocol `1.4.0` contract and is published in
+`project-runtime-contracts@0.5.0`. The immutable release tag is
+`adrasteia-preflight-v0.5.0-protocol-1.4.0`. Downstream runtimes must pin that exact artifact
+or its recorded digest; a mutable branch or source-tree dependency is not an accepted
+substitute.
 
 ## Required Types
 

@@ -10,6 +10,12 @@ Status rules used in this repository:
 
 ## Accepted ADRs
 
+- [ADR-XXXX: Content Surface Preflight Contracts](../ADR-XXXX-runtime-contracts-content-surface-preflight.md)
+  Status: Accepted
+  Date: 2026-08-24
+  Scope: shared structural contracts for observing, deciding, and receipting content exposure
+  before untrusted content reaches an agent, tool, model, or memory boundary.
+
 - [ADR-0006: Project Adrasteia Identity](./ADR-0006-project-adrasteia-identity.md)
   Status: Accepted
   Date: 2026-07-17
@@ -41,12 +47,6 @@ Status rules used in this repository:
   target representation, and idempotency scope.
 
 ## Proposed ADRs
-
-- [ADR-XXXX: Content Surface Preflight Contracts](../ADR-XXXX-runtime-contracts-content-surface-preflight.md)
-  Status: Proposed
-  Date: 2026-07-12
-  Scope: shared contracts for observing, deciding, and receipting content exposure before
-  untrusted content is surfaced to an LLM, agent, tool, or memory system.
 
 ## Notes
 

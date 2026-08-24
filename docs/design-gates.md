@@ -8,12 +8,6 @@ before a future change turns them into normative protocol behaviour.
 
 - **Package scope and publication:** current package name is `project-runtime-contracts`;
   scoped publication ownership is not assigned.
-- **Content preflight:** Ananke `1e38e458` implements local observation, access request,
-  decision, approval-binding, and receipt types plus gateway policy. Horae `80bba3a8` and
-  Moirae Code `e3a99c09` contain proposals; Mnemosyne `c5d3ed08` exposes no matching shared
-  contract. A minimal hash/source/destination/correlation transport envelope may be portable,
-  but ownership of decision reasons, admission, provenance, expiry, and receipt semantics
-  requires a cross-repository decision before this package exports a schema.
 - **Horae session context:** `ExecutionContext` is a portable shape, not a decision that
   Horae creates or owns every session across runtimes.
 - **Wildcard scopes:** no wildcard language or safety semantics are accepted.
@@ -39,9 +33,9 @@ artifact, or established downstream package dependency was found. See
 
 ## Content-preflight review decision
 
-What can be standardized now is limited to already-generic primitives: opaque content hashes
-or references, producer/destination identifiers, principal/session/project/tenant context, and
-correlation/audit references. No dedicated content-preflight schema is added in this pass.
+The accepted contract standardizes source identity, observation facts, risk vocabulary, access
+decisions, emitted-surface binding, and audit links. It does not standardize scanner internals,
+policy reasons, admission states, provenance semantics, expiry, or transport.
 
 - Ananke continues to own scan-evidence interpretation, policy decisions, approval binding,
   exposure reason codes, and enforcement.
@@ -50,9 +44,6 @@ correlation/audit references. No dedicated content-preflight schema is added in 
 - Horae may later own routing/order policy, but its reviewed content-preflight ADR is proposed.
 - Moirae Code owns presentation and approval UX, not the portable decision meaning.
 
-Before later content-preflight adoption, the owners must agree on which fields are neutral
-transport, whether a receipt is authoritative or referential, expiry/staleness rules, destination
-and admission semantics, and how unknown decision values are handled. This gate does not block
-adoption of identity, scope, correlation, delegation, registration, readiness, health, or
-negotiation. Until the content-specific decision is accepted, copying Ananke's local contract
-here would create a competing canonical policy surface.
+Downstream adoption must validate the shared receipt structurally and apply local authority
+rules. A valid receipt is evidence, not an approval or admission grant. Unknown or failed scan
+results fail closed at each receiving boundary.

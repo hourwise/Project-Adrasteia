@@ -19,6 +19,9 @@ evidence-backed entry to this history and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Protocol History
 
+The package release `0.5.0` contains the accepted additive Content Surface Preflight contract
+while retaining protocol version `1.4.0`.
+
 - `1.4.0` (unreleased): additive model/speech capabilities, portable transcript and locale
   validation, and immutable provider/model-change records.
 - `1.3.0` (unreleased): additive lifecycle state, event, operation, target, and heartbeat

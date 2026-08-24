@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const proposedTag = "adrasteia-adoption-v0.4.0-protocol-1.4.0";
+const proposedTag = "adrasteia-preflight-v0.5.0-protocol-1.4.0";
 const npmExecutable = process.platform === "win32" ? "npm.cmd" : "npm";
 
 const argument = (name, fallback) => {
@@ -72,8 +72,8 @@ const artifactSha256 = createHash("sha256").update(readFileSync(artifactPath)).d
 const artifactSizeBytes = statSync(artifactPath).size;
 const npmVersion = runNpm(["--version"], { capture: true }).trim();
 const packageMetadata = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"));
-if (packageMetadata.name !== "project-runtime-contracts" || packageMetadata.version !== "0.4.0") {
-  throw new Error("Stage-A generation expects project-runtime-contracts@0.4.0");
+if (packageMetadata.name !== "project-runtime-contracts" || packageMetadata.version !== "0.5.0") {
+  throw new Error("Preflight release generation expects project-runtime-contracts@0.5.0");
 }
 
 const fixtureCatalog = JSON.parse(
@@ -145,16 +145,16 @@ const manifest = {
       report: "docs/ananke-adapter-report.md",
     },
   ],
-  deferredContractFamilies: ["content-preflight"],
+  deferredContractFamilies: [],
   designGates: [
     "scoped-package-publication-authority",
-    "content-preflight-cross-owner-contract",
+    "content-preflight-cross-owner-contract-accepted",
     "unknown-enum-and-union-receiving-policy",
     "wildcard-scope-semantics",
     "negotiation-sequencing",
   ],
-  releaseClassification: "pre_release_correction_protocol_1_4",
-  contentPreflightIncluded: false,
+  releaseClassification: "additive_contract_release_protocol_1_4",
+  contentPreflightIncluded: true,
   validation: validationCommands.map(([command]) => ({ command, result: "passed" })),
 };
 

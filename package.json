@@ -1,6 +1,6 @@
 {
   "name": "project-runtime-contracts",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Project Adrasteia runtime protocol contracts for the Fates ecosystem",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

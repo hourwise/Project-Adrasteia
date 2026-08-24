@@ -31,6 +31,7 @@ const required = [
   "docs/design-gates.md",
   "docs/decisions/ADR-0005-adoption-baseline-release-classification.md",
   "docs/decisions/ADR-0006-project-adrasteia-identity.md",
+  "docs/ADR-XXXX-runtime-contracts-content-surface-preflight.md",
   "examples/adoption-baseline.example.json",
   "examples/compatibility-manifest.json",
   "fixtures/adoption-v1/catalog.json",
