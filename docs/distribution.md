@@ -3,12 +3,12 @@
 Project Adrasteia is the project identity and `Project-Adrasteia` is the repository identity.
 The serialized protocol identity is `Fates Runtime Protocol`.
 `package.json` package version and `ProtocolVersion` protocol version are independent.
-The current repository package is `project-runtime-contracts` at `0.6.1` and advertises
+The current repository package is `project-runtime-contracts` at `0.6.2` and advertises
 protocol `1.4.0` through `1.0.0`; no registry publication authority is assigned here.
 
 The historical structural Content Surface Preflight release is
 `adrasteia-preflight-v0.5.0-protocol-1.4.0`. The new authenticated receipt contract is an
-additive `0.6.1` candidate and must receive a new immutable tag/release only after its clean
+additive `0.6.2` candidate and must receive a new immutable tag/release only after its clean
 source commit and tarball digest are independently verified.
 
 ## Package identity decision

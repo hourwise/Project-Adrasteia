@@ -22,6 +22,12 @@ it is not fabricated here.
 - This is a corrective package release; the authenticated receipt contract remains 1.1.0 and the
   historical 0.5.0 structural contract remains unchanged.
 
+## 0.6.2 — 2026-08-24 clean-room artifact candidate
+
+- Reissued the authenticated receipt contract package from a clean checkout after the 0.6.1
+  release asset was found to contain CRLF bytes from the publisher's working tree.
+- The 0.6.1 release remains immutable historical evidence and is not used by consumers.
+
 ## 0.5.0 — 2026-08-24
 
 - Accepted and released the additive Content Surface Preflight contract for protocol `1.4.0`.
