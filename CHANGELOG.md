@@ -6,6 +6,15 @@ it is not fabricated here.
 
 ## Unreleased
 
+## 0.6.0 — 2026-08-24 candidate
+
+- Added the versioned authenticated Content Surface Preflight 1.1.0 receipt contract with
+  Ed25519 signature metadata, issuer/key/audience/context bindings, mandatory validity windows,
+  replay nonce, and explicit receipt/surface canonicalization versions.
+- Preserved the historical 1.0.0 / 0.5.0 structural contract and its release family unchanged.
+- Downstream release and tarball identity remain unclaimed until the candidate is published from
+  a clean immutable commit and independently hashed.
+
 ## 0.5.0 — 2026-08-24
 
 - Accepted and released the additive Content Surface Preflight contract for protocol `1.4.0`.

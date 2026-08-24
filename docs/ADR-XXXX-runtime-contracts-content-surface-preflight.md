@@ -20,11 +20,18 @@ The shared package will define stable types and validation rules only. It will n
 
 ## Candidate implementation status
 
-The implementation is accepted as an additive protocol `1.4.0` contract and is published in
-`project-runtime-contracts@0.5.0`. The immutable release tag is
-`adrasteia-preflight-v0.5.0-protocol-1.4.0`. Downstream runtimes must pin that exact artifact
-or its recorded digest; a mutable branch or source-tree dependency is not an accepted
-substitute.
+The original structural implementation remains available as contract `1.0.0` in
+`project-runtime-contracts@0.5.0`. It is retained for historical consumers and is not
+silently changed.
+
+This remediation adds authenticated contract `1.1.0` in
+`project-runtime-contracts@0.6.0`. Downstream runtimes using governed admission must pin the
+new immutable artifact and must not treat a `1.0.0` receipt or a free-form signature string as
+authenticated evidence.
+
+The corresponding compatibility tag is created only after the `0.6.0` artifact has been
+packed, hashed, and independently verified. A mutable branch or source-tree dependency is
+not an accepted substitute.
 
 ## Required Types
 
@@ -108,6 +115,35 @@ export interface ContentPreflightReceipt {
   previousReceiptHash?: string;
   signature?: string;
 }
+
+export interface AuthenticatedContentPreflightReceipt {
+  contractVersion: "1.1.0";
+  receiptId: string;
+  observation: ContentSurfaceObservation;
+  decision: ContentAccessDecision;
+  emittedContentHash?: string;
+  emittedSurfaceHash?: string;
+  truncated: boolean;
+  issuer: { runtime: string; instanceId: string };
+  audience: { runtime: string };
+  context: {
+    projectId: string;
+    tenantId?: string;
+    workspaceId?: string;
+    vaultId?: string;
+    purpose: string;
+    destination: { runtime: string; agentId?: string };
+    requestId: string;
+    correlationId: string;
+  };
+  issuedAt: string;
+  expiresAt: string;
+  nonce: string;
+  canonicalizationVersion: "fates-content-receipt-json-v1";
+  surfaceCanonicalizationVersion: "fates-content-surface-json-v1";
+  candidateCanonicalizationVersion: string;
+  signature: { algorithm: "Ed25519"; keyId: string; value: string };
+}
 ```
 
 ## Contract Rules
@@ -122,6 +158,25 @@ export interface ContentPreflightReceipt {
 8. Detector lexicons and private rules must not appear in agent-readable output.
 9. Reason codes must not reveal sensitive detector internals.
 10. Unknown or unsupported formats fail closed according to caller policy.
+
+## Authenticated evidence rules (contract 1.1.0)
+
+11. The authenticated receipt is additive. The `1.0.0` parser and its optional string
+    `signature` remain historical compatibility only.
+12. The signature covers the canonical JSON representation of every field in the receipt
+    body, including observation, decision, hashes, issuer, audience, context, validity window,
+    nonce, and canonicalization versions. The `signature` member itself is excluded.
+13. Canonicalization is explicit and versioned. Consumers must use the package's
+    `canonicalizeContentPreflightReceiptBody` routine, not property insertion order.
+14. The local MVP signature algorithm is Ed25519. `keyId` resolves through a trusted issuer
+    registry at the consuming authority; a syntactically valid signature is not trust.
+15. `context.projectId`, destination, purpose, request/correlation identity, and optional
+    tenant/workspace/vault bindings are signed and must be checked by the consumer.
+16. `issuedAt < expiresAt`, and consumers must impose a bounded maximum lifetime and reject
+    future-issued or expired receipts.
+17. `emittedSurfaceHash` is the SHA-256 hash of canonical bytes produced by the explicitly
+    named surface canonicalization version. The candidate admission path must derive its
+    persisted statement deterministically from that verified surface.
 
 ## Capability Discovery
 

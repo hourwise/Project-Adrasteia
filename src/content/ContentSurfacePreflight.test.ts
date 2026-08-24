@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUTHENTICATED_CONTENT_PREFLIGHT_CONTRACT_VERSION,
+  CONTENT_RECEIPT_CANONICALIZATION_VERSION,
+  CONTENT_SURFACE_CANONICALIZATION_VERSION,
   CONTENT_PREFLIGHT_CONTRACT_VERSION,
+  AuthenticatedContentPreflightReceiptSchema,
   ContentPreflightReceiptSchema,
+  canonicalizeContentPreflightReceiptBody,
+  canonicalizeContentSurface,
   parseContentPreflightReceipt,
 } from "./ContentSurfacePreflight";
 
@@ -161,5 +167,93 @@ describe("Content Surface Preflight contract", () => {
       emittedSurfaceHash: hash,
       truncated: false,
     })).toThrow();
+  });
+
+  it("validates the additive authenticated receipt and its mandatory bindings", () => {
+    const body = {
+      contractVersion: AUTHENTICATED_CONTENT_PREFLIGHT_CONTRACT_VERSION,
+      receiptId: "receipt_authenticated_001",
+      observation,
+      decision: {
+        decisionId: "decision_doc_001",
+        observationId: observation.observationId,
+        exposureLevel: "SELECTED_CONTENT" as const,
+        reasonCodes: ["SELECTED"],
+        requiresApproval: false,
+        policyVersion: "policy-2026-08",
+        decidedAt: observation.observedAt,
+      },
+      emittedContentHash: hash,
+      emittedSurfaceHash: hash,
+      truncated: false,
+      issuer: { runtime: "ananke", instanceId: "ananke-test-001" },
+      audience: { runtime: "mnemosyne" },
+      context: {
+        projectId: "project-fates",
+        tenantId: "tenant-fates",
+        workspaceId: "workspace-main",
+        purpose: "persistent-memory-admission",
+        destination: { runtime: "mnemosyne", agentId: "memory-admission" },
+        requestId: "request-001",
+        correlationId: "correlation-001",
+      },
+      issuedAt: "2026-08-24T12:00:00.000Z",
+      expiresAt: "2026-08-24T12:05:00.000Z",
+      nonce: "nonce-001",
+      canonicalizationVersion: CONTENT_RECEIPT_CANONICALIZATION_VERSION,
+      surfaceCanonicalizationVersion: CONTENT_SURFACE_CANONICALIZATION_VERSION,
+      candidateCanonicalizationVersion: "mnemosyne-exact-surface-v1",
+    };
+
+    const receipt = AuthenticatedContentPreflightReceiptSchema.parse({
+      ...body,
+      signature: { algorithm: "Ed25519", keyId: "ananke-test-key", value: "AA==" },
+    });
+
+    expect(receipt.context.destination.runtime).toBe("mnemosyne");
+    expect(canonicalizeContentPreflightReceiptBody(body)).toBe(canonicalizeContentPreflightReceiptBody({
+      ...body,
+      decision: { ...body.decision },
+      context: { ...body.context },
+    }));
+    expect(canonicalizeContentSurface({ b: 2, a: 1 })).toBe('{"a":1,"b":2}');
+  });
+
+  it("rejects an authenticated receipt with missing identity, audience, or validity window", () => {
+    const invalid = {
+      contractVersion: AUTHENTICATED_CONTENT_PREFLIGHT_CONTRACT_VERSION,
+      receiptId: "receipt-invalid",
+      observation,
+      decision: {
+        decisionId: "decision-invalid",
+        observationId: observation.observationId,
+        exposureLevel: "SELECTED_CONTENT" as const,
+        reasonCodes: ["SELECTED"],
+        requiresApproval: false,
+        policyVersion: "policy-2026-08",
+        decidedAt: observation.observedAt,
+      },
+      emittedSurfaceHash: hash,
+      truncated: false,
+      issuer: { runtime: "ananke", instanceId: "ananke-test-001" },
+      audience: { runtime: "mnemosyne" },
+      context: {
+        projectId: "project-fates",
+        purpose: "persistent-memory-admission",
+        destination: { runtime: "mnemosyne" },
+        requestId: "request-001",
+        correlationId: "correlation-001",
+      },
+      issuedAt: "2026-08-24T12:05:00.000Z",
+      expiresAt: "2026-08-24T12:00:00.000Z",
+      nonce: "nonce-invalid",
+      canonicalizationVersion: CONTENT_RECEIPT_CANONICALIZATION_VERSION,
+      surfaceCanonicalizationVersion: CONTENT_SURFACE_CANONICALIZATION_VERSION,
+      candidateCanonicalizationVersion: "mnemosyne-exact-surface-v1",
+      signature: { algorithm: "Ed25519", keyId: "ananke-test-key", value: "AA==" },
+    };
+
+    expect(() => AuthenticatedContentPreflightReceiptSchema.parse(invalid)).toThrow();
+    expect(() => canonicalizeContentSurface("x", "wrong-version")).toThrow();
   });
 });

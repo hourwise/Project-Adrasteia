@@ -5,6 +5,11 @@ import { SemanticVersionSchema } from "../protocol/ProtocolVersion";
 /** The first shared Content Surface Preflight contract version. */
 export const CONTENT_PREFLIGHT_CONTRACT_VERSION = "1.0.0" as const;
 
+/** Authenticated evidence is an additive contract; the 1.0.0 parser remains unchanged. */
+export const AUTHENTICATED_CONTENT_PREFLIGHT_CONTRACT_VERSION = "1.1.0" as const;
+export const CONTENT_RECEIPT_CANONICALIZATION_VERSION = "fates-content-receipt-json-v1" as const;
+export const CONTENT_SURFACE_CANONICALIZATION_VERSION = "fates-content-surface-json-v1" as const;
+
 const Sha256HashSchema = z.string().regex(/^sha256:[a-fA-F0-9]{64}$/, "Expected a sha256:<64 hex characters> hash");
 const NonEmptyStringSchema = z.string().trim().min(1);
 const SurfaceFactSchema = z.union([z.boolean(), z.number().finite(), z.string()]);
@@ -195,6 +200,160 @@ export const ContentPreflightReceiptSchema = z.object({
   }
 });
 export type ContentPreflightReceipt = z.infer<typeof ContentPreflightReceiptSchema>;
+
+export const ContentReceiptIssuerSchema = z.object({
+  runtime: NonEmptyStringSchema,
+  instanceId: NonEmptyStringSchema,
+});
+export type ContentReceiptIssuer = z.infer<typeof ContentReceiptIssuerSchema>;
+
+export const ContentReceiptAudienceSchema = z.object({
+  runtime: NonEmptyStringSchema,
+});
+export type ContentReceiptAudience = z.infer<typeof ContentReceiptAudienceSchema>;
+
+export const ContentReceiptDestinationSchema = z.object({
+  runtime: NonEmptyStringSchema,
+  agentId: NonEmptyStringSchema.optional(),
+});
+export type ContentReceiptDestination = z.infer<typeof ContentReceiptDestinationSchema>;
+
+export const ContentReceiptContextBindingSchema = z.object({
+  projectId: NonEmptyStringSchema,
+  tenantId: NonEmptyStringSchema.optional(),
+  workspaceId: NonEmptyStringSchema.optional(),
+  vaultId: NonEmptyStringSchema.optional(),
+  purpose: NonEmptyStringSchema,
+  destination: ContentReceiptDestinationSchema,
+  requestId: NonEmptyStringSchema,
+  correlationId: NonEmptyStringSchema,
+});
+export type ContentReceiptContextBinding = z.infer<typeof ContentReceiptContextBindingSchema>;
+
+export const ContentReceiptSignatureSchema = z.object({
+  algorithm: z.literal("Ed25519"),
+  keyId: NonEmptyStringSchema,
+  value: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/, "Expected a base64 signature"),
+});
+export type ContentReceiptSignature = z.infer<typeof ContentReceiptSignatureSchema>;
+
+/**
+ * The signed body for authenticated receipts. `signature` is deliberately
+ * outside this schema so it cannot be included in the signed bytes.
+ */
+export const AuthenticatedContentPreflightReceiptBodySchema = z.object({
+  contractVersion: z.literal(AUTHENTICATED_CONTENT_PREFLIGHT_CONTRACT_VERSION),
+  receiptId: NonEmptyStringSchema,
+  observation: ContentSurfaceObservationSchema,
+  decision: ContentAccessDecisionSchema,
+  emittedContentHash: Sha256HashSchema.optional(),
+  emittedSurfaceHash: Sha256HashSchema.optional(),
+  truncated: z.boolean(),
+  issuer: ContentReceiptIssuerSchema,
+  audience: ContentReceiptAudienceSchema,
+  context: ContentReceiptContextBindingSchema,
+  issuedAt: ISO8601TimestampSchema,
+  expiresAt: ISO8601TimestampSchema,
+  nonce: NonEmptyStringSchema,
+  canonicalizationVersion: z.literal(CONTENT_RECEIPT_CANONICALIZATION_VERSION),
+  surfaceCanonicalizationVersion: z.literal(CONTENT_SURFACE_CANONICALIZATION_VERSION),
+  candidateCanonicalizationVersion: NonEmptyStringSchema,
+}).superRefine((receipt, context) => {
+  if (receipt.decision.observationId !== receipt.observation.observationId) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["decision", "observationId"],
+      message: "Decision must reference the embedded observation",
+    });
+  }
+  if (receipt.decision.exposureLevel === "NONE") {
+    if (receipt.emittedContentHash || receipt.emittedSurfaceHash || receipt.truncated) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["decision", "exposureLevel"],
+        message: "NONE exposure cannot emit content, a surface hash, or a truncated surface",
+      });
+    }
+  } else if (!receipt.emittedSurfaceHash) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["emittedSurfaceHash"],
+      message: "Every non-NONE exposure must bind an emitted surface hash",
+    });
+  }
+  if (receipt.truncated && !receipt.emittedSurfaceHash) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["emittedSurfaceHash"],
+      message: "A truncated surface must bind an emitted surface hash",
+    });
+  }
+  if (receipt.observation.outcome === "DERIVED_ONLY" && !["NONE", "DERIVED_ONLY"].includes(receipt.decision.exposureLevel)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["decision", "exposureLevel"],
+      message: "DERIVED_ONLY observations cannot expose content surfaces",
+    });
+  }
+  if (["QUARANTINED", "UNSUPPORTED", "RESOURCE_LIMIT_EXCEEDED", "INSPECTION_FAILED"].includes(receipt.observation.outcome)
+      && receipt.decision.exposureLevel !== "NONE") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["decision", "exposureLevel"],
+      message: "Failed or quarantined observations fail closed to NONE exposure",
+    });
+  }
+  if (receipt.observation.outcome === "PASS" && receipt.observation.riskFlags.length > 0) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["observation", "outcome"],
+      message: "An observation with risk flags must not report a clean PASS",
+    });
+  }
+  const issuedAt = Date.parse(receipt.issuedAt);
+  const expiresAt = Date.parse(receipt.expiresAt);
+  if (!Number.isFinite(issuedAt) || !Number.isFinite(expiresAt) || issuedAt >= expiresAt) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["expiresAt"],
+      message: "expiresAt must be later than issuedAt",
+    });
+  }
+});
+export type AuthenticatedContentPreflightReceiptBody = z.infer<typeof AuthenticatedContentPreflightReceiptBodySchema>;
+
+export const AuthenticatedContentPreflightReceiptSchema = z.intersection(
+  AuthenticatedContentPreflightReceiptBodySchema,
+  z.object({ signature: ContentReceiptSignatureSchema }),
+);
+export type AuthenticatedContentPreflightReceipt = z.infer<typeof AuthenticatedContentPreflightReceiptSchema>;
+
+/** Explicit, deterministic JSON canonicalization used by the receipt protocol. */
+export function canonicalizeContentPreflightReceiptBody(value: unknown): string {
+  return canonicalJson(AuthenticatedContentPreflightReceiptBodySchema.parse(value));
+}
+
+/** Canonical bytes used when hashing the exact released surface. */
+export function canonicalizeContentSurface(value: unknown, version: string = CONTENT_SURFACE_CANONICALIZATION_VERSION): string {
+  if (version !== CONTENT_SURFACE_CANONICALIZATION_VERSION) {
+    throw new Error(`Unsupported content surface canonicalization version: ${version}`);
+  }
+  return canonicalJson(value);
+}
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("Canonical JSON does not support non-finite numbers");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+  }
+  throw new TypeError("Canonical JSON does not support this value");
+}
 
 /** References used when a host records the preflight in its audit stream. */
 export const ContentPreflightAuditLinkSchema = z.object({
