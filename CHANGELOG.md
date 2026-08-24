@@ -15,6 +15,13 @@ it is not fabricated here.
 - Downstream release and tarball identity remain unclaimed until the candidate is published from
   a clean immutable commit and independently hashed.
 
+## 0.6.1 — 2026-08-24 reproducible candidate
+
+- Added repository-wide LF checkout attributes after clean-room reproduction showed that the
+  0.6.0 package tarball differed under Windows `core.autocrlf` despite identical git content.
+- This is a corrective package release; the authenticated receipt contract remains 1.1.0 and the
+  historical 0.5.0 structural contract remains unchanged.
+
 ## 0.5.0 — 2026-08-24
 
 - Accepted and released the additive Content Surface Preflight contract for protocol `1.4.0`.
