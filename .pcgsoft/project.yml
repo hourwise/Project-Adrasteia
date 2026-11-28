@@ -20,7 +20,7 @@ project:
     - Runtime Contracts
   category: open-source
   statusLabel: Core package
-  summary: "Shared contracts for teams building AI runtimes that need to agree on identity, capability and compatibility, so each part can check the messages it receives before acting on them. It defines shapes and validation only; decisions, memory and execution belong to the other projects."
+  summary: "Shared contracts for teams building AI runtimes that need to agree on identity, capability and compatibility, so each part can check messages before acting. It defines shapes and validation only; running things belongs to the other projects. Core package."
   parentProject: null
   relatedProjects:
     - fates
