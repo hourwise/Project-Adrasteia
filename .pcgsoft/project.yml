@@ -1,0 +1,42 @@
+# PCGsoft portfolio manifest — proposal data only.
+#
+# This file proposes project-owned metadata for the PCGsoft portfolio. It grants
+# nothing and publishes nothing: the canonical, human-approved record for this
+# project lives in PCGsoft's own site repository, and no field here overrides
+# it. Review it at milestones, releases and material capability or status
+# changes, never for routine commits.
+#
+# Safe YAML subset only (the site's parser rejects anchors, tags, aliases and
+# multi-line values), schema version 2, at most 24 KB, and never a hostname, IP
+# address, path, username, credential, private repository detail, task content,
+# log or dashboard URL. Drafted 2026-11-28 from this repository and the
+# canonical record; nothing here has been applied to that record.
+schemaVersion: 2
+project:
+  slug: runtime-contracts
+  name: Runtime Contracts / Project Adrasteia
+  alternateNames:
+    - Project Adrasteia
+    - Runtime Contracts
+  category: open-source
+  statusLabel: Core package
+  summary: "Shared contracts for teams building AI runtimes that need to agree on identity, capability and compatibility, so each part can check the messages it receives before acting on them. It defines shapes and validation only; decisions, memory and execution belong to the other projects."
+  parentProject: null
+  relatedProjects:
+    - fates
+    - ananke
+    - mnemosyne
+    - horae
+    - moirae-code
+    - moirae-console
+  lastReviewed: 2026-11-28
+repository:
+  role: primary
+web:
+  state: none
+  urls: []
+publication:
+  eligible: false
+  notes: Requires explicit PCGsoft review.
+activity:
+  enabled: false
